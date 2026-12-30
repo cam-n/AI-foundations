@@ -1,0 +1,694 @@
+# Machine Learning and Deep Learning Fundamentals
+
+## Overview
+
+```mermaid
+flowchart LR
+    R(["This README"]) --> P["AI Pipeline"]
+    R --> A["A. Machine Learning"]
+    R --> B["B. Deep Learning"]
+    R --> C["C. Applications"]
+
+    A --> A1["Supervised"] --> A1x["1. Linear Regression<br/>2. Logistic Regression<br/>3. SVM<br/>4. k-NN<br/>5. Naive Bayes<br/>6. Decision Tree<br/>7. Ensemble Learning"]
+    A --> A2["Unsupervised"] --> A2x["8. k-Means<br/>9. PCA"]
+    A --> A3["Reinforcement"] --> A3x["10. Q-Learning"]
+
+    B --> B0["Neural Network Basics"] --> B0x["Neuron, activation,<br/>training loop"]
+    B --> B1["Supervised"] --> B1x["1. MLP<br/>2. CNN<br/>3. RNN, LSTM, GRU"]
+    B --> B2["Self-supervised"] --> B2x["4. Transformer<br/>(self-attention)"]
+    B --> B3["Unsupervised"] --> B3x["5. Autoencoder<br/>6. GAN<br/>7. Diffusion Model"]
+    B --> B4["Reinforcement"] --> B4x["Deep RL: DQN, PPO, SAC"]
+
+    C --> C1["Computer Vision"] --> C1x["1. CNN<br/>2. YOLO"]
+    C --> C2["NLP"] --> C2x["3. Tokenization<br/>4. Vectorization<br/>5. Embedding<br/>6. RNN and LSTM<br/>7. Self-Attention and Transformer<br/>8. BERT<br/>9. Search Algorithms<br/>10. Reranking Model"]
+
+    classDef ml fill:#E6F1FB,stroke:#185FA5,color:#042C53
+    classDef dl fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef app fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef root fill:#EFEFEF,stroke:#5E5E5E,color:#2C2C2C
+    class R,P root
+    class A,A1,A2,A3,A1x,A2x,A3x ml
+    class B,B0,B1,B2,B3,B4,B0x,B1x,B2x,B3x,B4x dl
+    class C,C1,C2,C1x,C2x app
+    classDef list text-align:left
+    class A1x,A2x,A3x,B0x,B1x,B2x,B3x,B4x,C1x,C2x list
+```
+
+## AI Pipeline
+
+```text
+Data Collection (Image/Video, Text, Voice)
+  → Data Processing
+  → AI (Training)
+  → Output
+  → Evaluation
+  → Deployment (Environments)
+  → AI (Inference)
+  → Monitoring
+```
+
+**Evolution of AI:** Rule-based Systems (if statements) → Machine Learning (ML) → Deep Learning (DL)
+
+**Learning paradigms** (each applies to both ML and DL):
+
+- Supervised Learning
+- Unsupervised Learning
+- Reinforcement Learning
+
+## A. Machine Learning
+
+| # | Algorithm | Learning paradigm | Task |
+|---|---|---|---|
+| 1 | Linear Regression | Supervised | Regression |
+| 2 | Logistic Regression | Supervised | Classification |
+| 3 | SVM | Supervised | Classification |
+| 4 | k-NN | Supervised | Classification, Regression |
+| 5 | Naive Bayes | Supervised | Classification |
+| 6 | Decision Tree | Supervised | Classification, Regression |
+| 7 | Ensemble Learning | Supervised | Classification, Regression |
+| 8 | k-Means | Unsupervised | Clustering |
+| 9 | PCA | Unsupervised | Dimensionality reduction |
+| 10 | Q-Learning | Reinforcement | Sequential decision-making |
+
+### Supervised Learning
+
+#### 1. Linear Regression
+
+Predicts a continuous dependent variable from one or more independent variables by fitting a linear relationship.
+
+- Single feature: $y = ax + b$
+- Multiple features: $y = a_1x_1 + a_2x_2 + \dots + a_nx_n + b$
+
+**Examples:** housing price prediction; predicting salary ($y$) from years of experience ($x$) by finding the best-fit line.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#257de0"}}}}%%
+xychart-beta
+    title "y = ax + b (a = 5.1, b = 28.6)"
+    x-axis "Years of experience (x)" 0 --> 10
+    y-axis "Salary (y), thousand USD/year" 0 --> 100
+    line [28.6, 33.8, 38.9, 44.1, 49.2, 54.4, 59.5, 64.7, 69.8, 75.0, 80.1]
+```
+
+The same line fitted to simulated data points:
+
+![Linear regression: salary vs. experience](images/linear_regression.png)
+
+#### 2. Logistic Regression
+
+Linear regression + sigmoid. Outputs a class probability rather than an unbounded continuous value.
+
+$$y = \frac{1}{1 + e^{-(ax + b)}}$$
+
+**Example:** classifying seniority (junior or senior) from years of experience.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#257de0"}}}}%%
+xychart-beta
+    title "Sigmoid of ax + b (a = 1.5, b = -6.4)"
+    x-axis "Years of experience (x)" 0 --> 10
+    y-axis "P(senior)" 0 --> 1
+    line [0.002, 0.003, 0.007, 0.014, 0.028, 0.057, 0.111, 0.205, 0.348, 0.525, 0.696, 0.826, 0.908, 0.953, 0.977, 0.989, 0.994, 0.997, 0.999, 0.999, 1.000]
+```
+
+The same curve with simulated data points and the decision boundary:
+
+![Logistic regression: junior vs. senior](images/logistic_regression.png)
+
+#### 3. Support Vector Machine (SVM)
+
+Well suited to binary classification.
+
+- Finds the optimal decision boundary (hyperplane) separating the classes.
+- Maximizes the margin, which is defined by the points closest to the boundary (support vectors).
+
+![SVM: maximum-margin hyperplane and support vectors](images/svm.png)
+
+#### 4. k-Nearest Neighbors (k-NN)
+
+Supports both classification and regression. No explicit training phase. For each new data point:
+
+1. Find the *k* most similar data points.
+2. Aggregate their labels:
+   - **Classification:** majority vote
+   - **Regression:** mean value
+
+**Example:** with *k* = 5, the new point has 3 neighbors from class B and 2 from class A, so it is assigned to class B.
+
+![k-NN: majority vote with k = 5](images/knn.png)
+
+#### 5. Naive Bayes
+
+A probabilistic classifier based on Bayes' theorem, which gives the probability of event $A$ given that a related event $B$ has occurred:
+
+$$P(A \mid B) = \frac{P(B \mid A) \, P(A)}{P(B)}$$
+
+**Example:** spam detection. If the word "Free" appears frequently in spam training emails, a new email containing "Free" is more likely to be classified as spam.
+
+Suppose 40% of emails are spam, and "Free" appears in 60% of spam and 10% of non-spam emails:
+
+$$P(\text{spam} \mid \text{Free}) = \frac{0.6 \times 0.4}{0.6 \times 0.4 + 0.1 \times 0.6} = 0.8$$
+
+![Naive Bayes: probability of spam given the word Free](images/naive_bayes.png)
+
+**Why "naive"?** With multiple features ("Free", "Interesting", ...), the model assumes they are conditionally independent given the class. In practice, they are usually correlated to some degree.
+
+#### 6. Decision Tree
+
+A sequence of yes/no questions. Simple and interpretable, but with limited accuracy on its own. Serves as the building block for other algorithms.
+
+**Key components:** decision node, leaf node, subtree.
+
+**Example 1:** animal classification
+
+```mermaid
+flowchart TD
+    A{"Has a mane?"} -->|Yes| B(["Lion"])
+    A -->|No| C{"Has stripes?"}
+    C -->|Yes| D(["Tiger"])
+    C -->|No| E(["Lioness"])
+```
+
+**Example 2:** liver disease risk classification based on age, weight, and smoking status
+
+```mermaid
+flowchart TD
+    A{"Age > 50?"} -->|Yes| B{"Smoker?"}
+    A -->|No| C{"Weight > 90 kg?"}
+    B -->|Yes| D(["High risk"])
+    B -->|No| E(["Low risk"])
+    C -->|Yes| F(["High risk"])
+    C -->|No| G(["Low risk"])
+```
+
+> Thresholds are illustrative only, not medical criteria.
+
+#### 7. Ensemble Learning
+
+Combines multiple models to produce more accurate and stable predictions than a single model, like taking a majority opinion instead of asking one person.
+
+| Method | Training | Final prediction | Main goal | Example |
+|---|---|---|---|---|
+| **Bagging** | Models trained independently in parallel, each on a bootstrap sample (random sampling with replacement) | Majority vote (classification) or mean (regression) | Reduce variance | Random Forest |
+| **Boosting** | Weak models trained sequentially, each correcting the errors of the previous ones | Weighted sum of all models | Reduce bias | XGBoost |
+| **Stacking** | Different base models trained on the training set; meta-model trained on their validation set predictions | Meta-model output | Combine the strengths of different models | SVM + k-NN + Random Forest, with Logistic Regression as meta-model |
+
+**Bagging:** parallel training
+
+```mermaid
+flowchart LR
+    D["Training data"] --> S1["Bootstrap sample 1"] --> M1["Model 1"] --> V(["Vote / mean"])
+    D --> S2["Bootstrap sample 2"] --> M2["Model 2"] --> V
+    D --> S3["Bootstrap sample 3"] --> M3["Model 3"] --> V
+```
+
+**Boosting:** sequential training
+
+```mermaid
+flowchart LR
+    D["Training data"] --> M1["Model 1"]
+    M1 -->|errors| M2["Model 2"]
+    M2 -->|errors| M3["Model 3"]
+    M1 --> W(["Weighted sum"])
+    M2 --> W
+    M3 --> W
+```
+
+**Stacking:** base models + meta-model
+
+```mermaid
+flowchart LR
+    D["Training data"] --> A["SVM"]
+    D --> B["k-NN"]
+    D --> C["Random Forest"]
+    A -->|predictions| M["Meta-model: Logistic Regression"]
+    B -->|predictions| M
+    C -->|predictions| M
+    M --> F(["Final prediction"])
+```
+
+### Unsupervised Learning
+
+#### 8. k-Means Clustering
+
+Partitions data into *k* clusters, each represented by a centroid. Points within a cluster are similar to each other and distinct from those in other clusters.
+
+1. Choose *k* and initialize *k* centroids.
+2. Assign each point to its nearest centroid.
+3. Move each centroid to the mean of its assigned points.
+4. Repeat steps 2 and 3 until the assignments stop changing.
+
+![k-Means: unlabeled data grouped into 3 clusters](images/kmeans.png)
+
+**Classification vs. clustering:**
+
+- **Classification:** labels are known in advance (e.g., tiger, lion).
+- **Clustering:** labels are unknown; data is grouped by similarity alone.
+
+#### 9. Principal Component Analysis (PCA)
+
+Dimensionality reduction: projects N-dimensional data into a lower-dimensional space while preserving as much variance as possible.
+
+**Example:** reducing height and weight (2D) to a single "body size" feature (1D). The two features are strongly correlated, so one component captures most of the information.
+
+1. Standardize the features.
+2. Find the direction of maximum variance (PC1). PC2 is orthogonal to PC1.
+3. Project the data onto PC1 and drop PC2.
+
+![PCA: reducing height and weight to one component](images/pca.png)
+
+In this example, PC1 retains 93% of the total variance.
+
+### Reinforcement Learning
+
+An agent learns by trial and error: it interacts with an environment and aims to maximize cumulative reward. There are no labeled answers, only rewards.
+
+```mermaid
+flowchart LR
+    A["Agent"] -->|action| E["Environment"]
+    E -->|new state + reward| A
+```
+
+**Key concepts:**
+
+| Term | Meaning | Example (maze) |
+|---|---|---|
+| **State** ($s$) | Current situation | Position in the maze |
+| **Action** ($a$) | What the agent can do | Move up, down, left, right |
+| **Reward** ($r$) | Feedback from the environment | +10 for reaching the exit |
+| **Policy** ($\pi$) | Strategy for choosing actions | "At this cell, go right" |
+
+**Exploration vs. exploitation:** try new actions to discover better rewards, or use the best action known so far. A common strategy is ε-greedy: take a random action with probability ε, otherwise the best known one.
+
+#### 10. Q-Learning
+
+Stores the expected cumulative reward of each state-action pair in a table (Q-table) and updates it after every step:
+
+$$Q(s, a) \leftarrow Q(s, a) + \alpha \left[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \right]$$
+
+- $\alpha$: learning rate
+- $\gamma$: discount factor (how much future rewards matter)
+- $s'$: next state
+
+**Example:** a maze with $\alpha = 0.5$, $\gamma = 0.9$, a reward of +10 at the exit, and all Q-values starting at 0.
+
+```mermaid
+flowchart LR
+    A["Cell A"] -->|"right, r = 0"| B["Cell B"] -->|"right, r = +10"| C(["Exit"])
+```
+
+| Episode | Q(A, right) | Q(B, right) |
+|---|---|---|
+| Start | 0 | 0 |
+| 1 | 0 | 0 + 0.5 × (10 + 0 − 0) = **5** |
+| 2 | 0 + 0.5 × (0 + 0.9 × 5 − 0) = **2.25** | 5 + 0.5 × (10 + 0 − 5) = **7.5** |
+
+The reward gradually propagates back from the exit, so the agent learns that moving right from cell A is also valuable.
+
+**Limitation:** a table becomes impractical when there are too many states (e.g., raw images). See [Deep Reinforcement Learning](#deep-reinforcement-learning).
+
+## B. Deep Learning
+
+A subset of ML that uses multi-layer neural networks to learn features directly from raw data.
+
+| | Machine Learning | Deep Learning |
+|---|---|---|
+| **Features** | Mostly hand-engineered | Learned automatically |
+| **Data** | Works well on small to medium datasets | Usually needs large datasets (or a pretrained model) |
+| **Hardware** | CPU is often enough | GPU/TPU usually required |
+| **Interpretability** | Generally higher | Generally lower |
+| **Best suited to** | Tabular data | Images, text, audio |
+
+### Neural Network Basics
+
+**Neuron:** computes a weighted sum of its inputs plus a bias, then applies a non-linear activation function $f$:
+
+$$y = f(w_1x_1 + w_2x_2 + \dots + w_nx_n + b)$$
+
+With a sigmoid activation, a single neuron is equivalent to logistic regression.
+
+**Layers:** input layer → hidden layers → output layer. "Deep" refers to having multiple hidden layers.
+
+**Common activation functions:**
+
+| Function | Output range | Typical use |
+|---|---|---|
+| ReLU | $[0, \infty)$ | Hidden layers |
+| Sigmoid | $(0, 1)$ | Binary classification output |
+| Softmax | $(0, 1)$, sums to 1 | Multi-class classification output |
+| Tanh | $(-1, 1)$ | Hidden states in RNNs |
+
+**Training loop:** repeated over many batches and epochs
+
+```mermaid
+flowchart LR
+    A["Forward pass"] --> B["Compute loss"] --> C["Backpropagation"] --> D["Update weights"]
+    D -->|next batch| A
+```
+
+1. **Forward pass:** compute predictions.
+2. **Loss:** measure the prediction error (e.g., MSE for regression, cross-entropy for classification).
+3. **Backpropagation:** compute the gradient of the loss with respect to each weight.
+4. **Update:** adjust the weights with an optimizer (e.g., SGD, Adam).
+
+**Reducing overfitting:** dropout, weight decay, data augmentation, early stopping.
+
+### Architectures
+
+| # | Architecture | Typical paradigm | Typical data | Example applications |
+|---|---|---|---|---|
+| 1 | MLP | Supervised | Tabular | Classification, regression |
+| 2 | CNN | Supervised | Images, video | Image classification, object detection |
+| 3 | RNN / LSTM / GRU | Supervised | Sequences | Time series forecasting, speech recognition |
+| 4 | Transformer | Self-supervised pretraining, then supervised fine-tuning | Text, images, audio | LLMs, machine translation |
+| 5 | Autoencoder | Unsupervised | Any | Anomaly detection, denoising |
+| 6 | GAN | Unsupervised | Mostly images | Image generation |
+| 7 | Diffusion Model | Unsupervised | Images, video, audio | Text-to-image generation |
+
+> Architectures are grouped by their most common use. The paradigm depends on the training data and objective, not on the architecture itself: for example, a CNN can be trained with labels (supervised), used inside an autoencoder (unsupervised), or used in DQN (reinforcement).
+
+### Supervised Deep Learning
+
+Trained on labeled data: each input comes with the correct output.
+
+#### 1. Multilayer Perceptron (MLP)
+
+The basic feedforward network: every neuron is connected to all neurons in the next layer (fully connected layers).
+
+**Example:** housing price prediction from area, location, and number of rooms.
+
+#### 2. Convolutional Neural Network (CNN)
+
+Slides small learnable filters over the input to detect local patterns. Early layers capture edges and textures; deeper layers capture object parts and whole objects.
+
+**Example:** animal image classification
+
+```mermaid
+flowchart LR
+    A["Image"] --> B["Convolution + ReLU"] --> C["Pooling"] --> D["Fully connected"] --> E(["Lion / Tiger"])
+```
+
+#### 3. RNN, LSTM, and GRU
+
+**Recurrent Neural Network (RNN):** processes a sequence one step at a time, carrying information forward in a hidden state. Struggles with long sequences due to vanishing gradients.
+
+```mermaid
+flowchart LR
+    X1["Day 1"] --> H1["RNN cell"]
+    X2["Day 2"] --> H2["RNN cell"]
+    X3["Day 3"] --> H3["RNN cell"]
+    H1 -->|hidden state| H2 -->|hidden state| H3 --> Y(["Day 4 forecast"])
+```
+
+**Long Short-Term Memory (LSTM):** adds a cell state (long-term memory) controlled by three gates, which helps it remember information over longer sequences:
+
+- **Forget gate:** what to remove from memory
+- **Input gate:** what new information to store
+- **Output gate:** what to pass on as the hidden state
+
+**Gated Recurrent Unit (GRU):** a simplified LSTM with two gates (update and reset) and no separate cell state. Fewer parameters and faster to train.
+
+**Example:** predicting tomorrow's temperature from previous days.
+
+### Self-Supervised Deep Learning
+
+Trained on unlabeled data, with labels generated from the data itself (e.g., hide a word and predict it). Often considered a form of unsupervised learning. The pretrained model is then usually fine-tuned on a smaller labeled dataset.
+
+#### 4. Transformer
+
+Built on self-attention instead of recurrence. Processes tokens in parallel during training, so it scales better than RNNs.
+
+##### Self-Attention
+
+Lets each token look at the other tokens in the same sequence and gather the information most relevant to it. Each token embedding is projected into three vectors using learned weights:
+
+- **Query (Q):** what the token is looking for
+- **Key (K):** what the token offers for matching
+- **Value (V):** the information the token passes on
+
+$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+
+```mermaid
+flowchart LR
+    X["Token embeddings"] --> Q["Query"]
+    X --> K["Key"]
+    X --> V["Value"]
+    Q --> S["Similarity scores"]
+    K --> S
+    S --> N["Scale + softmax"]
+    N -->|attention weights| W["Weighted sum"]
+    V --> W
+    W --> O(["Context-aware output"])
+```
+
+1. **Score:** take the dot product of each query with every key.
+2. **Scale:** divide by $\sqrt{d_k}$ (the key dimension) to keep gradients stable.
+3. **Normalize:** apply softmax so that each token's weights sum to 1.
+4. **Aggregate:** compute the weighted sum of the values.
+
+**Example:** "The cat sat down because it was tired". Attention weights for the token "it":
+
+| The | cat | sat | down | because | it | was | tired |
+|---|---|---|---|---|---|---|---|
+| 0.05 | **0.55** | 0.08 | 0.03 | 0.04 | 0.12 | 0.05 | 0.08 |
+
+"it" attends most strongly to "cat", so its output representation carries information about the cat.
+
+> Weights are illustrative only, not from a trained model.
+
+**Multi-head attention:** runs several attention operations in parallel, each able to capture a different type of relationship.
+
+**Positional encoding:** self-attention is order-agnostic on its own, so Transformers add position information to represent token order.
+
+##### Transformer Types
+
+Transformers are grouped by which tokens self-attention can see:
+
+| Type | Self-attention | Training objective | Used for | Examples |
+|---|---|---|---|---|
+| **Encoder** | Bidirectional: each token sees all tokens | Typically masked token prediction | Understanding: classification, semantic search | BERT, embedding models (e.g., Sentence-BERT) |
+| **Decoder** | Masked (causal): each token sees only itself and previous tokens | Next-token prediction | Generation: chatbots, code generation | GPT, Llama |
+| **Encoder-decoder** | Bidirectional in the encoder, masked in the decoder; linked by cross-attention | Sequence-to-sequence prediction | Translation, summarization | T5, BART |
+
+**Encoder example:** predict a masked token using context from both sides
+
+```mermaid
+flowchart LR
+    A["The cat [MASK] on the mat"] --> B["Encoder"] --> C(["sat"])
+```
+
+**Decoder example:** predict the next token, append it to the input, and repeat
+
+```mermaid
+flowchart LR
+    A["The cat sat on the"] --> B["Decoder"] --> C(["mat"])
+    C -->|append and repeat| A
+```
+
+### Unsupervised Deep Learning
+
+Trained without human-provided labels to learn the structure or distribution of the data.
+
+#### 5. Autoencoder
+
+Compresses the input into a low-dimensional latent vector, then reconstructs it. Can be seen as a non-linear counterpart to PCA.
+
+> Not a Transformer type: an autoencoder has both an encoder and a decoder, and can be built from MLP, CNN, or Transformer layers.
+
+```mermaid
+flowchart LR
+    A["Input"] --> B["Encoder"] --> C(["Latent vector"]) --> D["Decoder"] --> E["Reconstruction"]
+```
+
+**Example:** anomaly detection. A model trained only on normal data tends to reconstruct anomalies poorly, resulting in a high reconstruction error.
+
+#### 6. Generative Adversarial Network (GAN)
+
+Two networks trained against each other: the generator creates fake samples, while the discriminator tries to tell real from fake.
+
+```mermaid
+flowchart LR
+    Z["Random noise"] --> G["Generator"] --> F["Fake sample"] --> D["Discriminator"]
+    R["Real sample"] --> D
+    D --> O(["Real or fake?"])
+```
+
+**Example:** generating realistic faces.
+
+#### 7. Diffusion Model
+
+Learns to reverse a gradual noising process. Generates data by starting from random noise and denoising it step by step.
+
+**Example:** text-to-image generation (e.g., Stable Diffusion). Such models are trained on image-caption pairs, with the caption guiding the denoising.
+
+### Deep Reinforcement Learning
+
+Combines RL with deep learning: a neural network replaces the Q-table or represents the policy directly, so the agent can handle large or continuous state spaces.
+
+| | Classical RL | Deep RL |
+|---|---|---|
+| **Representation** | Table | Neural network |
+| **State space** | Small, discrete | Large or continuous (e.g., images, sensor data) |
+| **Algorithms** | Q-Learning, SARSA | DQN, PPO, SAC |
+| **Example** | Small maze | Video games, robot control |
+
+**DQN example:** playing a video game from raw pixels
+
+```mermaid
+flowchart LR
+    S["Game screen (state)"] --> N["CNN"] --> Q["Q-value per action"] --> A(["Best action"])
+    A -->|next screen + reward| S
+```
+
+**Main approaches:**
+
+- **Value-based (e.g., DQN):** a network estimates Q-values, and the agent picks the action with the highest one.
+- **Policy-based (e.g., REINFORCE):** a network outputs action probabilities directly.
+- **Actor-critic (e.g., PPO, SAC):** the actor chooses actions while the critic evaluates them.
+
+**Applications:** game playing (AlphaGo), robotics, and aligning LLMs with human preferences (RLHF).
+
+## C. Applications
+
+### Computer Vision (CV)
+
+| Task | Output | Example | Example models |
+|---|---|---|---|
+| Image classification | One label per image | "This is a cat" | ResNet, EfficientNet, ViT |
+| Object detection | Bounding boxes + labels | Location of every car in a photo | YOLO, Faster R-CNN, DETR |
+| Segmentation | A label for each pixel | Road vs. sidewalk | U-Net, DeepLab, Mask R-CNN |
+
+#### 1. CNN
+
+The standard backbone for extracting visual features. See [Convolutional Neural Network](#2-convolutional-neural-network-cnn).
+
+#### 2. YOLO (You Only Look Once)
+
+A real-time object detector. Predicts all bounding boxes and classes in a single forward pass, instead of first proposing regions and then classifying them (two-stage detectors such as Faster R-CNN).
+
+```mermaid
+flowchart LR
+    A["Image"] --> B["Backbone: extract features"] --> C["Neck: combine scales"] --> D["Head: predict boxes"] --> E["NMS"] --> F(["Boxes + classes + scores"])
+```
+
+- **Prediction:** each box has a position, a size, a class, and a confidence score.
+- **IoU (Intersection over Union):** measures how much two boxes overlap, from 0 (none) to 1 (identical).
+- **NMS (Non-Maximum Suppression):** keeps the highest-scoring box and removes others that overlap it heavily. Some newer versions do not need this step.
+
+$$\text{IoU} = \frac{\text{Area of overlap}}{\text{Area of union}}$$
+
+**Example:** detecting cars and pedestrians in traffic camera video.
+
+### Natural Language Processing (NLP)
+
+Models operate on numbers, so text must be converted first:
+
+```mermaid
+flowchart LR
+    A["Raw text"] --> B["Tokenization"] --> C["Vectorization / Embedding"] --> D["Model: RNN, LSTM, Transformer"] --> E(["Output"])
+```
+
+#### 3. Tokenization
+
+Splits text into smaller units (tokens) and maps each one to an integer ID.
+
+| Level | "unhappy cats" becomes | Trade-off |
+|---|---|---|
+| Word | `unhappy`, `cats` | Cannot handle unseen words |
+| Character | `u`, `n`, `h`, `a`, ... | Very long sequences |
+| Subword | `un`, `happy`, `cat`, `s` | Good balance; used by most modern models |
+
+**Common subword algorithms:** BPE (GPT), WordPiece (BERT), Unigram (T5).
+
+> The subword split is illustrative; the actual result depends on the tokenizer.
+
+#### 4. Vectorization
+
+Converts text into numerical vectors. Traditional methods are based on word counts:
+
+- **Bag of Words (BoW):** counts how often each word appears, ignoring word order.
+- **TF-IDF:** gives more weight to words that are frequent in one document but rare across the others.
+
+$$\text{TF-IDF}(t, d) = \text{TF}(t, d) \times \log\frac{N}{\text{DF}(t)}$$
+
+where $N$ is the number of documents and $\text{DF}(t)$ is the number of documents containing term $t$.
+
+**Example (BoW):**
+
+| Sentence | the | cat | dog | sat |
+|---|---|---|---|---|
+| "the cat sat" | 1 | 1 | 0 | 1 |
+| "the dog sat" | 1 | 0 | 1 | 1 |
+
+"the" appears in every sentence, so its TF-IDF weight is 0.
+
+**Limitation:** vectors are sparse and do not capture meaning ("car" and "automobile" are unrelated).
+
+#### 5. Embedding
+
+Learned dense vectors in which texts with similar meanings are close together.
+
+| Type | Behavior | Examples |
+|---|---|---|
+| Static | One fixed vector per word | Word2Vec, GloVe |
+| Contextual | Vector depends on the surrounding text ("bank" of a river vs. a bank account) | BERT |
+| Sentence / document | One vector for a whole text; used for semantic search | Sentence-BERT |
+
+Similarity is commonly measured with cosine similarity:
+
+$$\cos(A, B) = \frac{A \cdot B}{\lVert A \rVert \, \lVert B \rVert}$$
+
+**Example:** with cat = [0.9, 0.1], kitten = [0.8, 0.2], and car = [0.1, 0.9] (illustrative vectors), cos(cat, kitten) ≈ 0.99 and cos(cat, car) ≈ 0.22.
+
+#### 6. RNN and LSTM
+
+Read text one token at a time, using memory to carry context forward. See [RNN, LSTM, and GRU](#3-rnn-lstm-and-gru).
+
+**Example:** sentiment analysis of product reviews.
+
+#### 7. Self-Attention and Transformer
+
+Process all tokens together and model long-range relationships directly. Transformers have largely replaced RNNs in NLP. See [Self-Attention](#self-attention) and [Transformer Types](#transformer-types).
+
+#### 8. BERT
+
+An encoder-only Transformer that reads context from both directions.
+
+1. **Pretraining (self-supervised):** predict masked tokens in large amounts of unlabeled text.
+2. **Fine-tuning (supervised):** adapt to a specific task using a smaller labeled dataset.
+
+**Example tasks:** text classification, named entity recognition, extractive question answering.
+
+#### 9. Search Algorithms
+
+Find the documents most relevant to a query.
+
+| Method | How it works | Strength | Weakness |
+|---|---|---|---|
+| **Keyword (sparse):** BM25 | Matches exact terms, building on TF-IDF ideas | Names, codes, rare terms | Misses synonyms |
+| **Semantic (dense):** embeddings | Compares query and document vectors | Understands meaning | May miss exact terms |
+| **Hybrid** | Merges both result lists (e.g., Reciprocal Rank Fusion) | Combines both strengths | More complex |
+
+**Vector search:**
+
+- **Exact (k-NN):** compares the query with every vector. Accurate, but slow on large datasets.
+- **Approximate (ANN):** searches only a promising subset. Much faster, with a small loss in accuracy. Common indexes: HNSW (graph-based), IVF (cluster-based).
+
+#### 10. Reranking Model
+
+Reorders the initial search results with a slower but more accurate model.
+
+| | Retriever (bi-encoder) | Reranker (cross-encoder) |
+|---|---|---|
+| **Input** | Query and document encoded separately | Query and document encoded together |
+| **Output** | One vector each, then compared | One relevance score per pair |
+| **Speed** | Fast; document vectors are precomputed | Slow; runs once per pair |
+| **Applied to** | The whole collection | Only the top candidates |
+
+```mermaid
+flowchart LR
+    Q["Query"] --> R["Search: top 100"] --> K["Reranker: top 5"] --> L(["LLM or user"])
+    D["Document index"] --> R
+```
+
+**Example:** Retrieval-Augmented Generation (RAG). The top reranked passages are given to an LLM as context for its answer.
