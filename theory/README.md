@@ -778,6 +778,10 @@ Stacking the vectors of all tokens gives $X \in \mathbb{R}^{n \times d}$, the in
 
 ### 2. Scaled Dot-Product Attention
 
+**Purpose of self-attention:** each token looks at all the other tokens in the same sequence to understand its overall structure and context.
+
+<img src="images/self_attention.png" alt="Self-attention: input vectors are projected to keys, queries, and values; scores go through softmax and are multiplied by the values to give context vectors" width="750">
+
 **Step 1: project** the input into queries, keys, and values:
 
 ```math
@@ -828,17 +832,39 @@ Row 1 is the new vector for "I": 40% of its own value, 20% of "love", and 40% of
 
 ### 3. Multi-Head Attention
 
-Runs attention $h$ times in parallel with different projections, so each head can learn a different relationship. The results are concatenated and projected back to size $d$:
+Runs several attention heads in parallel. Each head can focus on a different relationship between tokens, such as grammar or meaning.
+
+**Step 1: split.** Each $d \times d$ weight matrix is divided by columns among the $h$ heads. The number of rows stays $d$, and each head gets $d / h$ columns:
 
 ```math
-\text{head}_i = \text{Attention}(XW_i^Q, \, XW_i^K, \, XW_i^V)
+W^Q \in \mathbb{R}^{d \times d} \;\rightarrow\; W_1^Q, \dots, W_h^Q \in \mathbb{R}^{d \times d_k} \qquad d_k = \frac{d}{h}
 ```
+
+$W^K$ and $W^V$ are split in the same way. $d$ must be divisible by $h$:
+
+| $d$ | Heads $h$ | Columns per head $d_k$ |
+|---|---|---|
+| 768 | 2 | 384 |
+| 768 | 3 | 256 |
+| 512 | 8 (paper) | 64 |
+
+**Step 2: attend.** Each head computes attention independently:
 
 ```math
-\text{MultiHead}(X) = [\text{head}_1; \dots; \text{head}_h] \, W^O \qquad W^O \in \mathbb{R}^{d \times d}
+\text{head}_i = \text{Attention}(XW_i^Q, \, XW_i^K, \, XW_i^V) \in \mathbb{R}^{n \times d_k}
 ```
 
-With $d = 512$ and $h = 8$, each head works with vectors of size $512 / 8 = 64$, so the total cost is similar to one full-size head.
+<img src="images/attention_head.png" alt="One attention head: weight matrices with d rows and d_k columns produce smaller keys, queries, and values" width="750">
+
+**Step 3: concatenate.** The heads are joined side by side, back to $h \times d_k = d$ columns, then mixed by $W^O$:
+
+```math
+\text{MultiHead}(X) = [\text{head}_1; \dots; \text{head}_h] \, W^O \in \mathbb{R}^{n \times d} \qquad W^O \in \mathbb{R}^{d \times d}
+```
+
+<img src="images/multi_head_attention.png" alt="Multi-head attention: three heads run in parallel, are concatenated, then multiplied by W^O" width="700">
+
+The output has the same size as the input, and the total cost is similar to one full-size head.
 
 ### 4. Feed-Forward Network and Add & Norm
 
@@ -865,7 +891,15 @@ With $d = 512$ and $h = 8$, each head works with vectors of size $512 / 8 = 64$,
 
 ### 5. Encoder
 
-Each block applies two layers. Starting from $Z_0 = X$, for $l = 1, \dots, N$:
+A stack of $N = 6$ blocks that turns the input vectors into context-aware vectors:
+
+<img src="images/encoder_overview.png" alt="Encoder: embeddings pass through six encoder blocks to give the encoder output Z" width="750">
+
+Inside one block:
+
+<img src="images/encoder_block.png" alt="Encoder block: multi-head attention and feed-forward, each followed by a residual connection and layer normalization" width="400">
+
+Each block applies two layers, multi-head attention and a feed-forward network. Starting from $Z_0 = X$, for $l = 1, \dots, N$:
 
 ```math
 Z'_l = \text{LayerNorm}(Z_{l-1} + \text{MultiHead}(Z_{l-1}))
@@ -895,7 +929,7 @@ S + M = \begin{bmatrix} 0.71 & -\infty & -\infty \\ 0 & 0.71 & -\infty \\ 0.71 &
 A = \begin{bmatrix} 1 & 0 & 0 \\ 0.33 & 0.67 & 0 \\ 0.25 & 0.25 & 0.50 \end{bmatrix}
 ```
 
-**Cross-attention:** connects the decoder to the encoder. Queries come from the decoder states $H \in \mathbb{R}^{m \times d}$, while keys and values come from the encoder output $Z$:
+**Cross-attention:** brings the context of the source sentence from the encoder into the decoder. Queries come from the decoder states $H \in \mathbb{R}^{m \times d}$, while keys and values come from the encoder output $Z$:
 
 ```math
 Q = HW^Q \qquad K = ZW^K \qquad V = ZW^V
