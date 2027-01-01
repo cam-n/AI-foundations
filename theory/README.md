@@ -418,6 +418,8 @@ Trained on unlabeled data, with labels generated from the data itself (e.g., hid
 
 Built on self-attention instead of recurrence. Processes tokens in parallel during training, so it scales better than RNNs.
 
+For the full architecture and the math, see [Transformers Explained](#d-transformers-explained).
+
 ##### Self-Attention
 
 Lets each token look at the other tokens in the same sequence and gather the information most relevant to it. Each token embedding is projected into three vectors using learned weights:
@@ -460,51 +462,6 @@ flowchart LR
 
 **Positional encoding:** self-attention is order-agnostic on its own, so Transformers add position information to represent token order.
 
-##### Transformer Architecture
-
-The original Transformer is an encoder-decoder model with four main parts:
-
-```mermaid
-flowchart LR
-    X["Source tokens"] --> E1["Embedding + position"] --> E["Encoder (N blocks)"]
-    Y["Target tokens so far"] --> E2["Embedding + position"] --> D["Decoder (N blocks)"]
-    E -->|"keys, values"| D
-    D --> H["Prediction head"] --> O(["Next-token probabilities"])
-    O -->|"append and repeat"| Y
-```
-
-| Part | Role |
-|---|---|
-| **Embedding** | Turns each token into a vector that carries its meaning (token embedding) and its position (positional encoding) |
-| **Encoder** | Enriches each vector with information from all the surrounding tokens |
-| **Decoder** | Combines the target tokens generated so far with the encoder output |
-| **Prediction head** | Turns the decoder output into a probability for every token in the vocabulary |
-
-**Encoder block:** N blocks with the same structure but different weights. Each block refines the output of the previous one.
-
-1. **Multi-head self-attention:** each token gathers information from all tokens.
-2. **Feed-forward network:** processes each token separately.
-
-**Decoder block:** similar to the encoder block, with two differences:
-
-1. **Masked multi-head self-attention:** hides future tokens, so the model cannot look ahead.
-2. **Cross-attention:** links the decoder to the encoder. Queries come from the decoder; keys and values come from the encoder output.
-3. **Feed-forward network:** same as in the encoder.
-
-**Add & Norm:** applied around every layer above. The residual connection (add) keeps the original information, and layer normalization keeps training stable.
-
-**Prediction head:** a linear layer produces one score per token in the vocabulary, then softmax turns the scores into probabilities.
-
-**Example:** translating "I love cats" into Vietnamese. The encoder reads the source sentence once, then the decoder generates one token at a time:
-
-| Step | Decoder input | Predicted next token |
-|---|---|---|
-| 1 | `<start>` | Tôi |
-| 2 | `<start>` Tôi | yêu |
-| 3 | `<start>` Tôi yêu | mèo |
-| 4 | `<start>` Tôi yêu mèo | `<end>` |
-
-> During training, the whole target sentence is given at once, shifted right by one position. The mask lets the model learn to predict every token in parallel without seeing the answer.
 
 ##### Transformer Types
 
@@ -738,3 +695,226 @@ flowchart LR
 ```
 
 **Example:** Retrieval-Augmented Generation (RAG). The top reranked passages are given to an LLM as context for its answer.
+
+
+
+## D. Transformers Explained
+ 
+The math behind the original encoder-decoder Transformer (Vaswani et al., "Attention Is All You Need", 2017).
+ 
+```mermaid
+flowchart LR
+    X["Source tokens"] --> E1["Embedding + position"] --> E["Encoder (N blocks)"]
+    Y["Target tokens so far"] --> E2["Embedding + position"] --> D["Decoder (N blocks)"]
+    E -->|"keys, values"| D
+    D --> H["Prediction head"] --> O(["Next-token probabilities"])
+    O -->|"append and repeat"| Y
+```
+ 
+**Notation:**
+ 
+| Symbol | Meaning | Value in the paper |
+|---|---|---|
+| $n$, $m$ | Number of source and target tokens | varies |
+| $d$ | Size of each token vector | 512 |
+| $h$ | Number of attention heads | 8 |
+| $d_k$ | Size of each query and key, $d / h$ | 64 |
+| $d_{ff}$ | Hidden size of the feed-forward network | 2048 |
+| $N$ | Number of blocks in the encoder and in the decoder | 6 |
+| $v$ | Vocabulary size | about 37,000 (English-German) |
+ 
+All matrices named $W$ and $E$, and the vectors $b$, are learned during training.
+ 
+### 1. Embedding
+ 
+Each token needs two pieces of information: its meaning and its position.
+ 
+**Meaning:** token $t$ selects one row $E_t$ of the embedding matrix $E \in \mathbb{R}^{v \times d}$.
+ 
+**Position:** a fixed vector for position $pos$, where $i = 0, 1, \dots, d/2 - 1$:
+ 
+```math
+PE_{(pos,\,2i)} = \sin\left(\frac{pos}{10000^{2i/d}}\right) \qquad PE_{(pos,\,2i+1)} = \cos\left(\frac{pos}{10000^{2i/d}}\right)
+```
+ 
+**Input vector:** the two are added:
+ 
+```math
+x_{pos} = \sqrt{d} \, E_t + PE_{pos}
+```
+ 
+Stacking all the vectors gives $X \in \mathbb{R}^{n \times d}$, with one row per token.
+ 
+**Example:** positional encoding with $d = 4$:
+ 
+| Position | $\sin(pos)$ | $\cos(pos)$ | $\sin(pos/100)$ | $\cos(pos/100)$ |
+|---|---|---|---|---|
+| 0 | 0 | 1 | 0 | 1 |
+| 1 | 0.84 | 0.54 | 0.01 | 1.00 |
+| 2 | 0.91 | -0.42 | 0.02 | 1.00 |
+ 
+Each position gets a different vector, so the model can tell word order.
+ 
+### 2. Scaled Dot-Product Attention
+ 
+**Step 1: project** the input into queries, keys, and values:
+ 
+```math
+Q = XW^Q \qquad K = XW^K \qquad V = XW^V \qquad Q, K, V \in \mathbb{R}^{n \times d_k}
+```
+ 
+**Step 2: compute** the output:
+ 
+```math
+\text{Attention}(Q, K, V) = \underbrace{\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)}_{A \, \in \, \mathbb{R}^{n \times n}} V
+```
+ 
+Softmax is applied to each row. $A_{ij}$ is how much token $i$ attends to token $j$, and each row sums to 1:
+ 
+```math
+A_{ij} = \frac{e^{S_{ij}}}{\sum_{k=1}^{n} e^{S_{ik}}} \qquad \text{where } S = \frac{QK^T}{\sqrt{d_k}}
+```
+ 
+**Why divide by $\sqrt{d_k}$?** If the components of $q$ and $k$ are independent with mean 0 and variance 1, then $q \cdot k$ has variance $d_k$. Large scores push softmax toward 0 and 1, where gradients are tiny. Dividing by $\sqrt{d_k}$ brings the variance back to 1.
+ 
+**Worked example:** 3 tokens ("I", "love", "cats") with $d_k = 2$. Numbers are illustrative.
+ 
+```math
+Q = K = \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 1 & 1 \end{bmatrix}
+\qquad
+V = \begin{bmatrix} 1 & 0 \\ 0 & 2 \\ 3 & 1 \end{bmatrix}
+```
+ 
+Scores, then scaled by $\sqrt{2} \approx 1.41$:
+ 
+```math
+QK^T = \begin{bmatrix} 1 & 0 & 1 \\ 0 & 1 & 1 \\ 1 & 1 & 2 \end{bmatrix}
+\qquad
+S = \begin{bmatrix} 0.71 & 0 & 0.71 \\ 0 & 0.71 & 0.71 \\ 0.71 & 0.71 & 1.41 \end{bmatrix}
+```
+ 
+Softmax on each row, then multiply by $V$:
+ 
+```math
+A = \begin{bmatrix} 0.40 & 0.20 & 0.40 \\ 0.20 & 0.40 & 0.40 \\ 0.25 & 0.25 & 0.50 \end{bmatrix}
+\qquad
+AV = \begin{bmatrix} 1.60 & 0.80 \\ 1.40 & 1.20 \\ 1.76 & 1.00 \end{bmatrix}
+```
+ 
+Row 1 is the new vector for "I": 40% of its own value, 20% of "love", and 40% of "cats".
+ 
+**Cost:** $A$ has $n \times n$ entries, each needing a dot product of size $d_k$. All heads together cost $O(n^2 d)$, which is why long inputs are expensive.
+ 
+### 3. Multi-Head Attention
+ 
+Runs attention $h$ times in parallel with different projections, so each head can learn a different relationship. The results are concatenated and projected back to size $d$:
+ 
+```math
+\text{head}_i = \text{Attention}(XW_i^Q, \, XW_i^K, \, XW_i^V)
+```
+ 
+```math
+\text{MultiHead}(X) = [\text{head}_1; \dots; \text{head}_h] \, W^O \qquad W^O \in \mathbb{R}^{d \times d}
+```
+ 
+With $d = 512$ and $h = 8$, each head works with vectors of size $512 / 8 = 64$, so the total cost is similar to one full-size head.
+ 
+### 4. Feed-Forward Network and Add & Norm
+ 
+**Feed-forward network:** two linear layers with ReLU in between, applied to each token separately:
+ 
+```math
+\text{FFN}(x) = \max(0, \, xW_1 + b_1) \, W_2 + b_2 \qquad W_1 \in \mathbb{R}^{d \times d_{ff}}, \; W_2 \in \mathbb{R}^{d_{ff} \times d}
+```
+ 
+**Add & Norm:** wraps every attention and feed-forward layer:
+ 
+```math
+\text{output} = \text{LayerNorm}(x + \text{Layer}(x))
+```
+ 
+- **Add (residual connection):** keeps the original information and gives gradients a direct path back.
+- **Norm:** rescales each token vector using its own mean $\mu$ and variance $\sigma^2$, with learned $\gamma$ and $\beta$, and a small $\epsilon$ to avoid division by zero:
+ 
+```math
+\text{LayerNorm}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta
+```
+ 
+> Many newer models normalize before each layer instead: $x + \text{Layer}(\text{LayerNorm}(x))$.
+ 
+### 5. Encoder
+ 
+Each block applies two layers. Starting from $Z_0 = X$, for $l = 1, \dots, N$:
+ 
+```math
+Z'_l = \text{LayerNorm}(Z_{l-1} + \text{MultiHead}(Z_{l-1}))
+```
+ 
+```math
+Z_l = \text{LayerNorm}(Z'_l + \text{FFN}(Z'_l))
+```
+ 
+The blocks have the same structure but different weights. The final output $Z = Z_N \in \mathbb{R}^{n \times d}$ has one context-aware vector per source token.
+ 
+### 6. Decoder
+ 
+Each block applies three layers: masked self-attention, cross-attention, and a feed-forward network, each followed by Add & Norm.
+ 
+**Masked self-attention:** a mask $M$ is added to the scores so that a token cannot see future tokens:
+ 
+```math
+A = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + M\right) \qquad M_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}
+```
+ 
+Since $e^{-\infty} = 0$, future tokens get a weight of exactly 0. Using the same scores $S$ as above:
+ 
+```math
+S + M = \begin{bmatrix} 0.71 & -\infty & -\infty \\ 0 & 0.71 & -\infty \\ 0.71 & 0.71 & 1.41 \end{bmatrix}
+\qquad
+A = \begin{bmatrix} 1 & 0 & 0 \\ 0.33 & 0.67 & 0 \\ 0.25 & 0.25 & 0.50 \end{bmatrix}
+```
+ 
+**Cross-attention:** connects the decoder to the encoder. Queries come from the decoder states $H \in \mathbb{R}^{m \times d}$, while keys and values come from the encoder output $Z$:
+ 
+```math
+Q = HW^Q \qquad K = ZW^K \qquad V = ZW^V
+```
+ 
+The attention matrix has size $m \times n$: each target token looks at every source token.
+ 
+### 7. Prediction Head
+ 
+A linear layer turns the last decoder vector $h_t$ into one score (logit) per vocabulary token, and softmax turns the scores into probabilities:
+ 
+```math
+p = \text{softmax}(h_t W) \qquad W \in \mathbb{R}^{d \times v}
+```
+ 
+**Example:** translating the German sentence "Ich liebe Katzen" into "I love cats". After "I", with a vocabulary of 4 tokens (illustrative scores):
+ 
+| Token | I | love | cats | `<end>` |
+|---|---|---|---|---|
+| Logit | 1.0 | 3.0 | 0.5 | -1.0 |
+| Probability | 0.11 | **0.81** | 0.07 | 0.01 |
+ 
+The model picks "love", appends it to the decoder input, and repeats until `<end>`:
+ 
+| Step | Decoder input | Next token |
+|---|---|---|
+| 1 | `<start>` | I |
+| 2 | `<start>` I | love |
+| 3 | `<start>` I love | cats |
+| 4 | `<start>` I love cats | `<end>` |
+ 
+### 8. Training
+ 
+The loss is the cross-entropy between the predictions and the correct tokens $y_1, \dots, y_m$:
+ 
+```math
+L = -\frac{1}{m} \sum_{t=1}^{m} \log p_t(y_t)
+```
+ 
+In the example above, the correct token "love" has probability 0.81, so its loss is $-\log 0.81 \approx 0.21$. A perfect prediction gives 0.
+ 
+The full target sentence is given at once, shifted right by one position. Thanks to the mask, all positions are trained in parallel. Generation, in contrast, produces one token at a time.
+ 
