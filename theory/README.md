@@ -460,6 +460,52 @@ flowchart LR
 
 **Positional encoding:** self-attention is order-agnostic on its own, so Transformers add position information to represent token order.
 
+##### Transformer Architecture
+
+The original Transformer is an encoder-decoder model with four main parts:
+
+```mermaid
+flowchart LR
+    X["Source tokens"] --> E1["Embedding + position"] --> E["Encoder (N blocks)"]
+    Y["Target tokens so far"] --> E2["Embedding + position"] --> D["Decoder (N blocks)"]
+    E -->|"keys, values"| D
+    D --> H["Prediction head"] --> O(["Next-token probabilities"])
+    O -->|"append and repeat"| Y
+```
+
+| Part | Role |
+|---|---|
+| **Embedding** | Turns each token into a vector that carries its meaning (token embedding) and its position (positional encoding) |
+| **Encoder** | Enriches each vector with information from all the surrounding tokens |
+| **Decoder** | Combines the target tokens generated so far with the encoder output |
+| **Prediction head** | Turns the decoder output into a probability for every token in the vocabulary |
+
+**Encoder block:** N blocks with the same structure but different weights. Each block refines the output of the previous one.
+
+1. **Multi-head self-attention:** each token gathers information from all tokens.
+2. **Feed-forward network:** processes each token separately.
+
+**Decoder block:** similar to the encoder block, with two differences:
+
+1. **Masked multi-head self-attention:** hides future tokens, so the model cannot look ahead.
+2. **Cross-attention:** links the decoder to the encoder. Queries come from the decoder; keys and values come from the encoder output.
+3. **Feed-forward network:** same as in the encoder.
+
+**Add & Norm:** applied around every layer above. The residual connection (add) keeps the original information, and layer normalization keeps training stable.
+
+**Prediction head:** a linear layer produces one score per token in the vocabulary, then softmax turns the scores into probabilities.
+
+**Example:** translating "I love cats" into Vietnamese. The encoder reads the source sentence once, then the decoder generates one token at a time:
+
+| Step | Decoder input | Predicted next token |
+|---|---|---|
+| 1 | `<start>` | Tôi |
+| 2 | `<start>` Tôi | yêu |
+| 3 | `<start>` Tôi yêu | mèo |
+| 4 | `<start>` Tôi yêu mèo | `<end>` |
+
+> During training, the whole target sentence is given at once, shifted right by one position. The mask lets the model learn to predict every token in parallel without seeing the answer.
+
 ##### Transformer Types
 
 Transformers are grouped by which tokens self-attention can see:
