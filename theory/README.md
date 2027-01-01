@@ -699,14 +699,16 @@ flowchart LR
 
 The math behind the original encoder-decoder Transformer (Vaswani et al., "Attention Is All You Need", 2017).
 
-```mermaid
-flowchart LR
-    X["Source tokens"] --> E1["Embedding + position"] --> E["Encoder (N blocks)"]
-    Y["Target tokens so far"] --> E2["Embedding + position"] --> D["Decoder (N blocks)"]
-    E -->|"keys, values"| D
-    D --> H["Prediction head"] --> O(["Next-token probabilities"])
-    O -->|"append and repeat"| Y
-```
+<img src="images/transformer_architecture.png" alt="Transformer architecture with its four main parts marked: embedding, encoder, decoder, prediction head" width="600">
+
+*Source: Vaswani et al. (2017), Figure 1, with the four main parts marked.*
+
+| Part | Role |
+|---|---|
+| **1. [Embedding](#1-embedding)** | Encodes each token as a vector carrying its meaning and position |
+| **2. [Encoder](#5-encoder)** | Enriches each vector with information from the surrounding tokens |
+| **3. [Decoder](#6-decoder)** | Combines the tokens generated so far with the encoder output |
+| **4. [Prediction Head](#7-prediction-head)** | Gives a probability for every token in the vocabulary |
 
 **Notation:**
 
