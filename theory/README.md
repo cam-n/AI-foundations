@@ -705,7 +705,7 @@ flowchart LR
 
 Models that convert between text, images, video, and voice. Two questions explain most of them:
 
-- **Input:** how is it turned into vectors? Text is split into tokens, images and video into patches, and audio is often converted to a spectrogram or audio tokens.
+- **Input:** how is it turned into vectors? Each data type has its own encoder: text is split into tokens, images and video into patches, and audio is often converted to a spectrogram or audio tokens. The results are then projected to the same vector size, so one Transformer can process them together.
 - **Output:** how is it generated?
   - **Text:** one token at a time, with a Transformer decoder.
   - **Images and video:** usually [diffusion](#7-diffusion-model), starting from noise and denoising step by step.
