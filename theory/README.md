@@ -8,6 +8,7 @@ flowchart LR
     R --> A["A. Machine Learning"]
     R --> B["B. Deep Learning"]
     R --> C["C. Applications"]
+    R --> D["D. Transformers Explained"]
 
     A --> A1["Supervised"] --> A1x["1. Linear Regression<br/>2. Logistic Regression<br/>3. SVM<br/>4. k-NN<br/>5. Naive Bayes<br/>6. Decision Tree<br/>7. Ensemble Learning"]
     A --> A2["Unsupervised"] --> A2x["8. k-Means<br/>9. PCA"]
@@ -21,17 +22,22 @@ flowchart LR
 
     C --> C1["Computer Vision"] --> C1x["1. CNN<br/>2. YOLO"]
     C --> C2["NLP"] --> C2x["3. Tokenization<br/>4. Vectorization<br/>5. Embedding<br/>6. RNN and LSTM<br/>7. Self-Attention and Transformer<br/>8. BERT<br/>9. Search Algorithms<br/>10. Reranking Model"]
+    C --> C3["Multimodal and Generative"] --> C3x["Text, image, video, voice"]
+
+    D --> Dx["1. Embedding<br/>2. Scaled Dot-Product Attention<br/>3. Multi-Head Attention<br/>4. Feed-Forward, Add & Norm<br/>5. Encoder<br/>6. Decoder<br/>7. Prediction Head<br/>8. Training"]
 
     classDef ml fill:#E6F1FB,stroke:#185FA5,color:#042C53
     classDef dl fill:#EEEDFE,stroke:#534AB7,color:#26215C
     classDef app fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    classDef tf fill:#FFF4E0,stroke:#B26A00,color:#4A2C00
     classDef root fill:#EFEFEF,stroke:#5E5E5E,color:#2C2C2C
     class R,P root
     class A,A1,A2,A3,A1x,A2x,A3x ml
     class B,B0,B1,B2,B3,B4,B0x,B1x,B2x,B3x,B4x dl
-    class C,C1,C2,C1x,C2x app
+    class C,C1,C2,C3,C1x,C2x,C3x app
+    class D,Dx tf
     classDef list text-align:left
-    class A1x,A2x,A3x,B0x,B1x,B2x,B3x,B4x,C1x,C2x list
+    class A1x,A2x,A3x,B0x,B1x,B2x,B3x,B4x,C1x,C2x,C3x,Dx list
 ```
 
 ## AI Pipeline
@@ -694,6 +700,30 @@ flowchart LR
 ```
 
 **Example:** Retrieval-Augmented Generation (RAG). The top reranked passages are given to an LLM as context for its answer.
+
+### Multimodal and Generative Models
+
+Models that convert between text, images, video, and voice. Two questions explain most of them:
+
+- **Input:** how is it turned into vectors? Text is split into tokens, images and video into patches, and audio is often converted to a spectrogram or audio tokens.
+- **Output:** how is it generated?
+  - **Text:** one token at a time, with a Transformer decoder.
+  - **Images and video:** usually [diffusion](#7-diffusion-model), starting from noise and denoising step by step.
+  - **Voice:** either approach.
+
+| Task | How it works | Closed models | Open-weight models |
+|---|---|---|---|
+| **Text-to-text** | Transformer decoder | GPT, Claude, Gemini | Llama, Qwen, DeepSeek, Kimi |
+| **Image-to-text** | Vision encoder (ViT) + text decoder | GPT, Claude, Gemini | Qwen-VL, LLaVA; OCR: PaddleOCR-VL, GLM-OCR |
+| **Video-to-text** | Sampled frames → vision encoder + text decoder | Gemini | Qwen-VL, Video-LLaVA |
+| **Voice-to-text** | Audio encoder + text decoder, or CTC/transducer | Deepgram, ElevenLabs Scribe | Whisper, Parakeet |
+| **Text-to-image** | Diffusion guided by text | GPT Image, Midjourney, Ideogram | FLUX, Stable Diffusion, Qwen-Image |
+| **Image-to-image** | Image generation guided by an input image and text | Nano Banana, GPT Image | FLUX Kontext, Qwen-Image-Edit, ControlNet |
+| **Text-to-video** | Diffusion over space and time | Veo, Kling, Seedance | Wan, HunyuanVideo, LTX-Video |
+| **Text-to-voice** | Audio tokens, or flow matching on a spectrogram | ElevenLabs, Gemini TTS | Qwen3-TTS, Kokoro, F5-TTS |
+| **Voice-to-voice** | Voice-to-text → LLM → text-to-voice, or one end-to-end model | GPT-Realtime, Gemini Live | Moshi, Kimi-Audio |
+
+> Examples as of January 2027. Models change quickly, closed models do not always publish their architecture, and some model families have both open and closed versions. Check the license before commercial use.
 
 ## D. Transformers Explained
 
