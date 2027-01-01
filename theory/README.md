@@ -913,6 +913,14 @@ The blocks have the same structure but different weights. The final output $Z = 
 
 ### 6. Decoder
 
+A stack of $N = 6$ blocks that generates the target sentence one token at a time, using the encoder output $Z$ in every block:
+
+<img src="images/decoder_overview.png" alt="Encoder and decoder: the encoder output Z is sent to the cross-attention layer of every decoder block" width="750">
+
+A decoder block is an encoder block with a mask on the self-attention and an extra cross-attention layer:
+
+<img src="images/decoder_block.png" alt="Encoder block and decoder block side by side" width="600">
+
 Each block applies three layers: masked self-attention, cross-attention, and a feed-forward network, each followed by Add & Norm.
 
 **Masked self-attention:** a mask $M$ is added to the scores so that a token cannot see future tokens:
@@ -929,6 +937,8 @@ S + M = \begin{bmatrix} 0.71 & -\infty & -\infty \\ 0 & 0.71 & -\infty \\ 0.71 &
 A = \begin{bmatrix} 1 & 0 & 0 \\ 0.33 & 0.67 & 0 \\ 0.25 & 0.25 & 0.50 \end{bmatrix}
 ```
 
+<img src="images/masked_attention.png" alt="Masked self-attention: the mask is added to the scores, so future tokens get a weight of 0" width="750">
+
 **Cross-attention:** brings the context of the source sentence from the encoder into the decoder. Queries come from the decoder states $H \in \mathbb{R}^{m \times d}$, while keys and values come from the encoder output $Z$:
 
 ```math
@@ -936,6 +946,10 @@ Q = HW^Q \qquad K = ZW^K \qquad V = ZW^V
 ```
 
 The attention matrix has size $m \times n$: each target token looks at every source token.
+
+<img src="images/cross_attention.png" alt="Cross-attention: queries from the decoder, keys and values from the encoder" width="750">
+
+**Example:** at "I", the decoder is about to generate "love", so it attends mostly to "大好き" (love). At "love", it is about to generate "cats", so it attends mostly to "猫" (cat). The weights are illustrative.
 
 ### 7. Prediction Head
 
@@ -945,7 +959,7 @@ A linear layer turns the last decoder vector $h_t$ into one score (logit) per vo
 p = \text{softmax}(h_t W) \qquad W \in \mathbb{R}^{d \times v}
 ```
 
-**Example:** translating the German sentence "Ich liebe Katzen" into "I love cats". After "I", with a vocabulary of 4 tokens (illustrative scores):
+**Example:** translating the Japanese sentence "猫が大好き" into "I love cats". After "I", with a vocabulary of 4 tokens (illustrative scores):
 
 | Token | I | love | cats | `<end>` |
 |---|---|---|---|---|
