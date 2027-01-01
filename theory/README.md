@@ -24,7 +24,7 @@ flowchart LR
     C --> C2["NLP"] --> C2x["3. Tokenization<br/>4. Vectorization<br/>5. Embedding<br/>6. RNN and LSTM<br/>7. Self-Attention and Transformer<br/>8. BERT<br/>9. Search Algorithms<br/>10. Reranking Model"]
     C --> C3["Multimodal and Generative"] --> C3x["Text, image, video, voice"]
 
-    D --> Dx["1. Embedding<br/>2. Scaled Dot-Product Attention<br/>3. Multi-Head Attention<br/>4. Feed-Forward, Add & Norm<br/>5. Encoder<br/>6. Decoder<br/>7. Prediction Head<br/>8. Training"]
+    D --> Dx["1. Embedding<br/>2. Scaled Dot-Product Attention<br/>3. Multi-Head Attention<br/>4. Feed-Forward, Add & Norm<br/>5. Encoder<br/>6. Decoder<br/>7. Prediction Head<br/>8. Training<br/>9. Decoder-Only Models"]
 
     classDef ml fill:#E6F1FB,stroke:#185FA5,color:#042C53
     classDef dl fill:#EEEDFE,stroke:#534AB7,color:#26215C
@@ -477,6 +477,8 @@ Transformers are grouped by which tokens self-attention can see:
 | **Encoder** | Bidirectional: each token sees all tokens | Typically masked token prediction | Understanding: classification, semantic search | BERT, embedding models (e.g., Sentence-BERT) |
 | **Decoder** | Masked (causal): each token sees only itself and previous tokens | Next-token prediction | Generation: chatbots, code generation | GPT, Llama |
 | **Encoder-decoder** | Bidirectional in the encoder, masked in the decoder; linked by cross-attention | Sequence-to-sequence prediction | Translation, summarization | T5, BART |
+
+> Decoder-only models have no cross-attention layer, and can also translate and summarize. See [Decoder-Only Models](#9-decoder-only-models-gpt-llama).
 
 **Encoder example:** predict a masked token using context from both sides
 
@@ -1031,9 +1033,43 @@ In the example above, the correct token "love" has probability 0.81, so its loss
 
 The full target sentence is given at once, shifted right by one position. Thanks to the mask, all positions are trained in parallel. Generation, in contrast, produces one token at a time.
 
+### 9. Decoder-Only Models (GPT, Llama)
+
+Most modern LLMs use only the decoder stack. With no encoder, there is no encoder output $Z$, so the **cross-attention layer is removed**:
+
+```text
+Original decoder block:   Masked Self-Attention → Cross-Attention → Feed-Forward
+Decoder-only block:       Masked Self-Attention → Feed-Forward
+```
+
+**Where do $K$ and $V$ come from?**
+
+| Layer | $Q$ | $K$, $V$ | Encoder-decoder | Decoder-only |
+|---|---|---|---|---|
+| Masked self-attention | Decoder | Same sequence | Yes | Yes |
+| Cross-attention | Decoder | Encoder output $Z$ | Yes | **Removed** |
+
+**How does it see the source text?** The source is placed in the prompt, in the same sequence as the output. The mask hides only future tokens, so every generated token can look back at the source:
+
+```text
+Encoder-decoder:   猫 が 大好き → Encoder → Z (K, V)
+                   <start> I love → Q → cross-attention → cats
+
+Decoder-only:      Translate to English: 猫 が 大好き → I love → masked self-attention → cats
+                   (Q from the last token; K and V from the whole sequence so far)
+```
+
+The same model can therefore translate, summarize, or answer questions, depending on the prompt. It learns to follow instructions such as "summarize in 3 sentences" from its training data (instruction tuning, RLHF), not from having an encoder.
+
+> "Decoder" can be misleading here: without cross-attention, the block is the same as an encoder block with a mask on its self-attention.
+
 ### References
 
 1. Vaswani et al. (2017). [Attention Is All You Need](https://arxiv.org/pdf/1706.03762). The original Transformer paper.
 2. Cho et al., Georgia Tech. [Transformer Explainer](https://poloclub.github.io/transformer-explainer/). Interactive visualization of GPT-2, a decoder-only Transformer.
 3. Analytics Vidhya, Medium. [A Deep Dive into the Self-Attention Mechanism of Transformers](https://medium.com/analytics-vidhya/a-deep-dive-into-the-self-attention-mechanism-of-transformers-fe943c77e654).
 4. Shawn (2025), Medium. [Self-Attention vs Cross-Attention: From Fundamentals to Applications](https://medium.com/@xiaxiami/self-attention-vs-cross-attention-from-fundamentals-to-applications-4b065285f3f8).
+5. Liu et al. (2018). [Generating Wikipedia by Summarizing Long Sequences](https://arxiv.org/pdf/1801.10198). Paper. Section 4.2.3 drops the encoder and joins input and output into one sequence (section 9 above).
+6. Radford et al. (2018), OpenAI. [Improving Language Understanding by Generative Pre-Training](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf). Paper. GPT-1, a 12-layer decoder-only Transformer (section 9 above).
+7. Ouyang et al. (2022), OpenAI. [Training Language Models to Follow Instructions with Human Feedback](https://arxiv.org/pdf/2203.02155). Paper. How models learn to follow instructions (section 9 above).
+8. Jay Alammar. [The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/). Blog. Visual guide to a decoder-only model (section 9 above).
