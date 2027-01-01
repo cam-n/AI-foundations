@@ -1073,3 +1073,36 @@ The same model can therefore translate, summarize, or answer questions, dependin
 6. Radford et al. (2018), OpenAI. [Improving Language Understanding by Generative Pre-Training](https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf). Paper. GPT-1, a 12-layer decoder-only Transformer (section 9 above).
 7. Ouyang et al. (2022), OpenAI. [Training Language Models to Follow Instructions with Human Feedback](https://arxiv.org/pdf/2203.02155). Paper. How models learn to follow instructions (section 9 above).
 8. Jay Alammar. [The Illustrated GPT-2](https://jalammar.github.io/illustrated-gpt2/). Blog. Visual guide to a decoder-only model (section 9 above).
+
+### Notes: Inside Modern LLMs
+
+Almost all LLMs (GPT, Llama, DeepSeek, Qwen, Gemma) are decoder-only Transformers. They keep the structure described above and mainly improve its speed and memory use.
+
+**Three uses of the same attention formula:**
+
+| Type | $Q$ from | $K$, $V$ from | Future tokens hidden? |
+|---|---|---|---|
+| Self-attention (encoder) | Same sequence | Same sequence | No |
+| Masked self-attention (decoder) | Same sequence | Same sequence | Yes, by adding $M$ before softmax |
+| Cross-attention | Decoder | Encoder | No |
+
+**Key techniques:**
+
+| Technique | Problem | Idea |
+|---|---|---|
+| **KV cache** | Each new token needs $K$ and $V$ of all previous tokens | Store them instead of recomputing. Faster, but memory grows with sequence length |
+| **GQA** (Grouped-Query Attention) | The KV cache is large | Groups of query heads share one set of $K$ and $V$ |
+| **MLA** (Multi-head Latent Attention) | The KV cache is large | Store one small compressed vector per token, and expand it to $K$ and $V$ when needed |
+| **MoE** (Mixture of Experts) | A larger model is slower | Replace the feed-forward network with many smaller ones (experts). A router picks a few for each token |
+
+- **KV cache works because of the mask:** earlier tokens never see later ones, so their $K$ and $V$ do not change. $Q$ is not stored, because only the new token needs to ask.
+- **MoE saves computation, not memory:** DeepSeek-V3 has 671B parameters and uses 37B per token, but all 671B must be loaded.
+- **Experts are not assigned topics by hand:** the router learns how to split the work, token by token.
+
+**Other common changes since 2017:** RoPE instead of sine/cosine positions, RMSNorm instead of LayerNorm (usually before each layer), and SwiGLU instead of ReLU.
+
+**Sources:**
+
+- GQA: [Ainslie et al. (2023)](https://arxiv.org/pdf/2305.13245)
+- MLA: [DeepSeek-V2 (2024)](https://arxiv.org/pdf/2405.04434)
+- MoE: [Mixtral of Experts (2024)](https://arxiv.org/pdf/2401.04088), [DeepSeek-V3 (2024)](https://arxiv.org/pdf/2412.19437)
