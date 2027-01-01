@@ -1000,3 +1000,10 @@ L = -\frac{1}{m} \sum_{t=1}^{m} \log p_t(y_t)
 In the example above, the correct token "love" has probability 0.81, so its loss is $-\log 0.81 \approx 0.21$. A perfect prediction gives 0.
 
 The full target sentence is given at once, shifted right by one position. Thanks to the mask, all positions are trained in parallel. Generation, in contrast, produces one token at a time.
+
+### References
+
+1. Vaswani et al. (2017). [Attention Is All You Need](https://arxiv.org/pdf/1706.03762). The original Transformer paper.
+2. Cho et al., Georgia Tech. [Transformer Explainer](https://poloclub.github.io/transformer-explainer/). Interactive visualization of GPT-2, a decoder-only Transformer.
+3. Analytics Vidhya, Medium. [A Deep Dive into the Self-Attention Mechanism of Transformers](https://medium.com/analytics-vidhya/a-deep-dive-into-the-self-attention-mechanism-of-transformers-fe943c77e654).
+4. Shawn (2025), Medium. [Self-Attention vs Cross-Attention: From Fundamentals to Applications](https://medium.com/@xiaxiami/self-attention-vs-cross-attention-from-fundamentals-to-applications-4b065285f3f8).
