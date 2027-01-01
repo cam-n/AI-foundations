@@ -953,11 +953,25 @@ The attention matrix has size $m \times n$: each target token looks at every sou
 
 ### 7. Prediction Head
 
-A linear layer turns the last decoder vector $h_t$ into one score (logit) per vocabulary token, and softmax turns the scores into probabilities:
+A fully connected (linear) layer that takes the decoder output and gives the probability of each possible next token.
+
+Its weight matrix $W_{pred}$ has one row per token in the vocabulary and one column per component of the token vector. Softmax turns the scores (logits) into probabilities:
 
 ```math
-p = \text{softmax}(h_t W) \qquad W \in \mathbb{R}^{d \times v}
+p = \text{softmax}(h_t W_{pred}^T) \qquad W_{pred} \in \mathbb{R}^{v \times d}
 ```
+
+where $h_t$ is the decoder output vector at position $t$. The vocabulary size $v$ depends on the model and its tokenizer.
+
+<img src="images/prediction_head.png" alt="Prediction head: the decoder output is multiplied by W_pred, and softmax gives one probability per vocabulary token at each position" width="750">
+
+> In the paper, $W_{pred}$ shares its weights with the embedding matrix $E$, which has the same size $v \times d$.
+
+#### Generating a Sentence
+
+Start from a special token `<start>` (also written SoS, start of sequence). At each step, pick the next token and append it to the decoder input. Stop at `<end>` (EoS, end of sequence).
+
+<img src="images/next_token_generation.png" alt="Generation loop: the most likely token is appended to the decoder input until the end token" width="750">
 
 **Example:** translating the Japanese sentence "猫が大好き" into "I love cats". After "I", with a vocabulary of 4 tokens (illustrative scores):
 
@@ -966,7 +980,7 @@ p = \text{softmax}(h_t W) \qquad W \in \mathbb{R}^{d \times v}
 | Logit | 1.0 | 3.0 | 0.5 | -1.0 |
 | Probability | 0.11 | **0.81** | 0.07 | 0.01 |
 
-The model picks "love", appends it to the decoder input, and repeats until `<end>`:
+The model picks the most likely token, "love" (ArgMax). The full loop:
 
 | Step | Decoder input | Next token |
 |---|---|---|
